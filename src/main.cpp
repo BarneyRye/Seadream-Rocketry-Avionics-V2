@@ -11,15 +11,15 @@
 #include <NimBLEDevice.h>
 
 /* Pin definitions */
-#define I2C_SDA 12 //I2C pins
+#define I2C_SDA 12 // I2C pins
 #define I2C_SCL 13
-#define SPI_SCK 2 //SPI/SD card pins
+#define SPI_SCK 2 // SPI/SD card pins
 #define SPI_MOSI 3
 #define SPI_MISO 1
 #define SPI_CS 4
 
 /* Logging settings */
-#define LOGRATE 50    // Hz
+#define LOGRATE 50 // Hz
 #define BUFFERLENGTH 10
 #define LINE_BUF_LEN 100
 
@@ -40,7 +40,7 @@ typedef struct {
 
 /* Sensor objects */
 Adafruit_LSM6DSO32 imu;
-Adafruit_BMP280    bmp;
+Adafruit_BMP280 bmp;
 
 /* Data buffers and logging */
 dataStruct dataBuffer1[BUFFERLENGTH];
@@ -51,7 +51,7 @@ QueueHandle_t logQueue; // RTOS queue for logging correct buffer
 /* Logging filename, changes based on if previous log exists */
 char logFilename[15];
 
-/* Volatile flags for inturupts*/
+/* Volatile flags for interrupts*/
 volatile bool deviceConnected = false;
 volatile bool isInit = false;
 volatile bool isAdvertising = false;
@@ -158,11 +158,11 @@ void SensorTask(void *pvParameters) {
   Also checks BMP280 connectivity every second and sends status updates over BLE until init command received
   */
   static uint8_t  indexCircular = 0; // Pre-launch index
-  static uint8_t  bufferIndex   = 0; // Post-launch index for current buffer
-  static uint32_t lastLogTime   = 0; // For rate-limiting the loop to LOGRATE
+  static uint8_t  bufferIndex = 0; // Post-launch index for current buffer
+  static uint32_t lastLogTime = 0; // For rate-limiting the loop to LOGRATE
 
   for (;;) {
-    /* Restart advertising only before launch if phone disconnects*/
+    /* Restart advertising only before launch if phone disconnects */
     if (!isLaunched && !deviceConnected && !isAdvertising) {
       NimBLEDevice::startAdvertising(0);
       isAdvertising = true;
@@ -217,7 +217,7 @@ void SensorTask(void *pvParameters) {
         bleSend("Launch detected");
         NimBLEDevice::stopAdvertising();
         if (deviceConnected) NimBLEDevice::getServer()->disconnect(0);
-        isAdvertising   = false;
+        isAdvertising = false;
         deviceConnected = false;
       }
       else {
@@ -237,7 +237,7 @@ void SensorTask(void *pvParameters) {
       if (bufferIndex >= BUFFERLENGTH) {
         bool which = useBuffer1;
         xQueueSend(logQueue, &which, portMAX_DELAY);
-        useBuffer1  = !useBuffer1;
+        useBuffer1 = !useBuffer1;
         bufferIndex = 0;
       }
     }
@@ -261,7 +261,7 @@ void LoggingTask(void *pvParameters) {
 
 void compSetup(void) {
   /*
-  IMU. BMP and Sd crad setup function
+  IMU. BMP and SD card setup function
   Initialises I2C and SPI
   Then tries IMU before setting config
   Then tries BMP before setting config, checking both possible I2C addresses
@@ -286,10 +286,10 @@ void compSetup(void) {
   Tries both possible BMP280 addresses
   Sends messages depedning on success
   */
-  bool bmpOk = initBmp(0x77);
-  if (!bmpOk) { // 0x77 fails, try 0x76
-    Serial.println("BMP: 0x77 not found, trying 0x76");
-    bmpOk = initBmp(0x76);
+  bool bmpOk = initBmp(0x76);
+  if (!bmpOk) { // 0x76 fails, try 0x77
+    Serial.println("BMP: 0x76 not found, trying 0x77");
+    bmpOk = initBmp(0x77);
   }
   if (!bmpOk) { // Both fail
     Serial.println("BMP: not found");
